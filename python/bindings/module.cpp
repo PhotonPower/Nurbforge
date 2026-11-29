@@ -1882,8 +1882,8 @@ PYBIND11_MODULE(_core, m) {
       "...] at points on the selected edges, smooth (C2) in between, constant beyond; chains "
       "without points use `radius`. New faces are labelled `label`. curvature_continuous: G2 "
       "blends between the same contact curves, with quintic cross-sections that leave the "
-      "faces with their tangent and normal curvature (chains and loops that meet no other "
-      "blended chain).");
+      "faces with their tangent and normal curvature (not where three blended edges meet at a "
+      "corner).");
   m.def("make_slab", &make_slab, py::call_guard<py::gil_scoped_release>(), py::arg("curve"),
         py::arg("width"), py::arg("direction"), py::arg("tolerance") = 1e-6,
         "Slab: the strip between a planar curve and its offset by `width` (> 0: left of the "

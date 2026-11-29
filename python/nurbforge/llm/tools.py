@@ -697,7 +697,7 @@ def _build_tools() -> list[Tool]:
                               "required": ["point", "size"]}},
           "curvature_continuous": {"type": "boolean", "description": "fillets only: G2 blend "
                                    "(smooth reflections) instead of a circular fillet; not "
-                                   "where selected edges meet at a corner"}},
+                                   "where three selected edges meet at a corner"}},
          ["name", "solid", "label_a", "label_b", "size"])
     def _(ws, name, solid, label_a, label_b, size, kind="fillet", sizes=(),
           curvature_continuous=False):

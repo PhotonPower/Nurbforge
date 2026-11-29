@@ -5,6 +5,11 @@ versioning: [SemVer](https://semver.org).
 
 ## [Unreleased]
 
+## [0.19.0] – 2026-11-29
+Curve/curve intersection no longer hangs on nearly coincident curves (#109), and
+curvature-continuous edge blends now also work where two blended chains meet at a vertex (#18).
+The API is not yet stable (0.x).
+
 ### Changed
 - Curvature-continuous edge blends (`curvature_continuous=True`, #18) now also work where two
   blended chains meet at a vertex: they are mitred like rolling-ball fillets, or continue each

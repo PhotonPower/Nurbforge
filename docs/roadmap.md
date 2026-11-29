@@ -115,7 +115,11 @@
 - Slab and wire cut as explicit functions ✅
 - Curvature-continuous (G2) edge blends for chains and loops ✅
 - Shrink wrap: a closed triangle mesh around overlapping, open or leaky input (`nf::shrink_wrap`, `nurbforge.mesh.shrink_wrap`; approximate) ✅
-- Later: G2 blends where blended chains meet at a vertex
+
+## 0.19 – Curve intersection speed-up (#109), G2 blends at vertices (#18) ✅
+- Curve/curve intersection: fat line test for nearly coincident curves ✅
+- Curvature-continuous (G2) edge blends where two blended chains meet at a vertex (mitre, tangent continuation) ✅
+- Later: G2 corner patch where three blended edges meet (#111)
 
 ## Infrastructure
 - ✅ Wheels via cibuildwheel (manylinux_2_28 for AlmaLinux 10 compatibility, win_amd64, macOS arm64/x86_64)

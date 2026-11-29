@@ -37,7 +37,9 @@ struct EdgeBlendOptions {
   /// cross-sections are quintic curves that leave the two faces with their tangent and with
   /// their normal curvature in the cross direction, instead of circular arcs (which jump from
   /// the curvature of the face to 1 / radius). Reflections run smoothly across such a blend.
-  /// Supported for chains and closed loops whose ends meet no other blended chain.
+  /// Supported for chains and closed loops, and where two blended chains meet at a vertex
+  /// (mitred, or continuing tangentially if the faces are curvature continuous there); not
+  /// where three blended edges meet at a corner (no curvature-continuous corner patch).
   bool curvature_continuous{false};
 };
 

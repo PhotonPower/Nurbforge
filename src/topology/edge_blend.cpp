@@ -779,6 +779,17 @@ class VertexPlanner {
         const Vec3 pa = A.b.surface.evaluate(ua, va), pb = B.b.surface.evaluate(ub, vb);
         if (distance(pa, pb) > stol_ || distance(xa, xb) > stol_)
           throw GeometryError(who_ + ": the blends of two tangent edges do not meet at a vertex");
+        // the cross-sections must coincide in between, too: always for arcs, for
+        // curvature-continuous blends only if faces j and k have the same normal curvature
+        // across the blend there
+        for (const double w : {0.25, 0.5, 0.75}) {
+          const double wa = ua + (1.0 - 2.0 * ua) * w, wb = ub + (1.0 - 2.0 * ub) * w;
+          if (distance(A.b.surface.evaluate(wa, va), B.b.surface.evaluate(wb, vb)) > stol_)
+            throw GeometryError(who_ +
+                                ": the cross-sections of the blends of two tangent edges differ "
+                                "at their common vertex (the faces are not curvature continuous "
+                                "there; use rolling-ball fillets)");
+        }
         A.set_trim(vi, {make_line({0, va, 0}, {1, va, 0})}, A.g.f1);
         B.set_trim(vi, {make_line({0, vb, 0}, {1, vb, 0})}, B.g.f1);
         P.meet[i] = 0.5 * (pa + pb);
@@ -846,6 +857,16 @@ class VertexPlanner {
       fv = bv;
       ku = su;
       kv = sv;
+    }
+    if (w_cross >= 0.0) {
+      // a curve that only grazes face k is no crossing: near qa a curvature-continuous blend
+      // B (and so A ∩ B) approaches face k to third order, and fitting noise of the size of the
+      // blend tolerance can flip the side there
+      double depth = 0.0, vv = v_lo, bu = fu, bv = fv, su = ku, sv = kv;
+      for (int n = 1; n <= 8; ++n)
+        depth = std::max(depth,
+                         std::abs(at_w(w_cross + (1.0 - w_cross) * n / 8.0, vv, bu, bv, su, sv)));
+      if (depth <= stol_) w_cross = -1.0;
     }
     if (w_cross >= 0.0) {
       const double uc = ua + (uj - ua) * w_cross;
@@ -1435,10 +1456,11 @@ Shell blend_edges(const Shell& sh, const std::vector<std::size_t>& edges, double
     if (kind != Kind::Fillet)
       throw GeometryError(who + ": curvature_continuous applies to fillets only");
     for (const auto& [v, gs] : at_vertex)
-      if (gs.size() > 1)
+      if (gs.size() > 2)
         throw GeometryError(who +
-                            ": curvature-continuous blends that meet at a vertex are not "
-                            "supported (blend the chains separately or use rolling-ball fillets)");
+                            ": curvature-continuous blends of three edges meeting at a corner "
+                            "are not supported (no curvature-continuous corner patch; use "
+                            "rolling-ball fillets there)");
   }
 
   // ends

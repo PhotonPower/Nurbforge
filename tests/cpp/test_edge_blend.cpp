@@ -305,9 +305,56 @@ TEST_CASE("curvature-continuous edge blend", "[edge_blend]") {
   const auto kc = edge_continuity(round);
   CHECK(std::count_if(kc.begin(), kc.end(), [](const auto& c) { return c.geometric == 2; }) == 3);
 
-  // not at vertices where blended chains meet, and not for chamfers
-  auto corner = edges_between(box, "top", "front");
-  for (const std::size_t e : edges_between(box, "top", "right")) corner.push_back(e);
+  // two blended chains at a vertex: mitred like rolling-ball fillets
+  auto mitre = edges_between(box, "top", "front");
+  for (const std::size_t e : edges_between(box, "top", "right")) mitre.push_back(e);
+  const Shell m_arc = fillet_edges(box, mitre, r);
+  const Shell m = fillet_edges(box, mitre, r, opt);
+  REQUIRE(m.is_closed());
+  CHECK(m.is_consistently_oriented());
+  CHECK(m.faces_labeled("fillet").size() == 2);
+  CHECK(m.volume() > m_arc.volume());
+  CHECK(m.volume() < 8.0);
+  CHECK(borders(m, 2) == 4);  // both borders of both blends; the mitre itself is a crease
+  CHECK(borders(m, 1) == 0);
+
+  // not where three blended edges meet at a corner, and not for chamfers
+  auto corner = mitre;
+  for (const std::size_t e : edges_between(box, "front", "right")) corner.push_back(e);
   CHECK_THROWS_AS(fillet_edges(box, corner, r, opt), GeometryError);
   CHECK_THROWS_AS(chamfer_edges(box, edge, r, opt), GeometryError);
+}
+
+TEST_CASE("curvature-continuous blend of a tangent chain", "[edge_blend]") {
+  // rim of a plate with rounded corners: the blends along the flat and the round walls continue
+  // each other (the walls have no normal curvature across the rim, so the sections agree)
+  const double S = 4, R = 1, H = 1, rr = 0.3;
+  std::vector<NurbsCurve> outline;
+  outline.push_back(make_line({R, 0, 0}, {S - R, 0, 0}));
+  outline.push_back(make_arc({S - R, R, 0}, {1, 0, 0}, {0, 1, 0}, R, -pi / 2, 0));
+  outline.push_back(make_line({S, R, 0}, {S, S - R, 0}));
+  outline.push_back(make_arc({S - R, S - R, 0}, {1, 0, 0}, {0, 1, 0}, R, 0, pi / 2));
+  outline.push_back(make_line({S - R, S, 0}, {R, S, 0}));
+  outline.push_back(make_arc({R, S - R, 0}, {1, 0, 0}, {0, 1, 0}, R, pi / 2, pi));
+  outline.push_back(make_line({0, S - R, 0}, {0, R, 0}));
+  outline.push_back(make_arc({R, R, 0}, {1, 0, 0}, {0, 1, 0}, R, pi, 3 * pi / 2));
+  std::vector<TrimmedSurface> walls;
+  for (const auto& c : outline)
+    walls.push_back(TrimmedSurface(extrude(c, {0, 0, H})).with_label("wall"));
+  const Shell plate = cap(Shell::sew(walls));
+  std::vector<std::size_t> rim;
+  for (const auto e : edges_between(plate, "cap", "wall"))
+    if (std::abs(plate.edges()[e].curve.evaluate(plate.edges()[e].curve.domain_start()).z - H) <
+        1e-9)
+      rim.push_back(e);
+  REQUIRE(rim.size() == 8);
+  EdgeBlendOptions opt;
+  opt.curvature_continuous = true;
+  const Shell f = fillet_edges(plate, rim, rr, opt);
+  CHECK(f.is_closed());
+  CHECK(f.is_consistently_oriented());
+  CHECK(count_label(f, "fillet") == 8);
+  const double V0 = std::abs(plate.volume());
+  CHECK(f.volume() > fillet_edges(plate, rim, rr).volume());
+  CHECK(f.volume() < V0);
 }

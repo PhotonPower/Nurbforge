@@ -5,6 +5,12 @@ versioning: [SemVer](https://semver.org).
 
 ## [Unreleased]
 
+### Changed
+- Curvature-continuous edge blends (`curvature_continuous=True`, #18) now also work where two
+  blended chains meet at a vertex: they are mitred like rolling-ball fillets, or continue each
+  other along a tangent chain (e.g. the rim of a plate with rounded corners). Only corners
+  where three blended edges meet still raise a `GeometryError` (no G2 corner patch yet).
+
 ### Fixed
 - `intersect(curve, curve)` ran for minutes or hours on nearly coincident curves whose gap was
   just above `tol.length` (#109): the axis-aligned boxes of curved, sloped pieces kept
